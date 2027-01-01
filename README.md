@@ -2,37 +2,76 @@
 
 # Ondes — Web Radio for Android and Windows
 
-Ondes is a simple, fast radio app for listening to web radio stations from the
-[radio-browser.info](https://www.radio-browser.info/) directory.
-It runs on Android phones and on Windows PCs.
+Ondes is a free, simple radio app. It plays thousands of web radio stations from
+the [radio-browser.info](https://www.radio-browser.info/) directory on your
+Android phone or your Windows PC. No account, no ads, no trackers.
 
 *(The app interface is in French.)*
 
-## Android
+## Download and install
+
+All files are on the
+[Releases page](https://github.com/Verolelb/Ondes/releases/latest).
+Pick the file for your device:
+
+| Your device | File to download |
+| --- | --- |
+| Android phone (Android 7.0 or newer) | `Ondes-1.0.apk` |
+| Windows 10 or 11, 64-bit — classic install | `Ondes-Setup-1.0.exe` |
+| Windows 10 or 11, 64-bit — nothing to install | `Ondes-Portable-1.0.exe` |
+
+### On your Android phone
+
+1. Download `Ondes-1.0.apk` (you can also get `Ondes.apk` from this
+   repository).
+2. Open the downloaded file. If Android asks, allow installation from this
+   source (unknown sources).
+3. Tap **Install**, then **Open**. Ondes appears in your apps.
+
+### On your Windows PC
+
+**Installer (`Ondes-Setup-1.0.exe`)**
+
+1. Double-click the file.
+2. Windows may show a blue warning ("Windows protected your PC") because the
+   app is new and not signed. Click **More info**, then **Run anyway**.
+3. Follow the setup steps. Ondes gets a Start menu shortcut and a desktop
+   shortcut.
+
+**Portable (`Ondes-Portable-1.0.exe`)**
+
+1. Double-click the file. The same Windows warning may appear: click
+   **More info**, then **Run anyway**.
+2. On the first launch, the file unpacks itself into `%LOCALAPPDATA%\Ondes`
+   and starts Ondes. The next launches start at once.
+
+The Windows app plays MP3 and AAC streams.
+
+## Your first steps in Ondes
+
+1. **Find a station.** Type a style, a station name or a country in the search
+   box, for example `dub`, `jazz` or `France`. The search is soft: "drum and
+   bass" finds DnB, "dub" finds dub, "dubstep" finds dubstep.
+2. **Narrow the list** with the filters: style, country, language, codec
+   (MP3, AAC, OGG…) and bitrate. You can also change the sort order
+   (relevance, popularity, bitrate…).
+3. **Play.** Tap or click a station. Ondes tests several stream links at the
+   same time and starts the first one that works, within 20 seconds at most.
+4. **Keep your favorites.** Tap the star next to a station to add it to your
+   favorites. Find it again with one tap.
+5. **Control playback.** The mini-player at the bottom shows what is playing.
+   On Android, playback continues in the background with controls in the
+   notification, even when you leave the app.
+
+## Screenshots
+
+**Android**
 
 <img src="docs/screenshots/1-home.png" width="230" alt="Android home screen"> <img src="docs/screenshots/2-search.png" width="230" alt="Search for dub on Android"> <img src="docs/screenshots/3-playing.png" width="230" alt="Playing King Dub Radio on Android">
 
-Download `Ondes-1.0.apk` from the
-[Releases page](https://github.com/Verolelb/Ondes/releases/latest) (also
-available as `Ondes.apk` in this repository) and open it on your Android phone
-(Android 7.0 or newer). You may need to allow installation from unknown
-sources.
-
-## Windows
+**Windows**
 
 <img src="docs/screenshots/1-windows-home.png" width="300" alt="Windows home screen"> <img src="docs/screenshots/2-windows-search.png" width="300" alt="Search for dub on Windows"> <img src="docs/screenshots/3-windows-playing.png" width="300" alt="Playing King Dub Radio on Windows">
-
-Two downloads are on the
-[Releases page](https://github.com/Verolelb/Ondes/releases/latest) (Windows 10
-or 11, 64-bit):
-
-- `Ondes-Setup-1.0.exe`: the installer. It installs Ondes with a Start menu
-  shortcut and a desktop shortcut.
-- `Ondes-Portable-1.0.exe`: the portable version, a single file with no
-  installation. On the first launch it unpacks itself into
-  `%LOCALAPPDATA%\Ondes` and starts Ondes. Next launches start at once.
-
-The Windows app plays MP3 and AAC streams.
 
 ## Features
 
@@ -50,6 +89,19 @@ The Windows app plays MP3 and AAC streams.
 - **Android extras**: background playback with media controls in the
   notification, keeps playing when you leave the app.
 - **Lightweight**: no trackers, no ads, no account needed.
+
+## Good to know
+
+- **The app is in French.** The README is in English because the code is open
+  source.
+- **Some stations may not play.** Web radios come and go, and some streams are
+  offline or blocked in your country. Try another station.
+- **The Windows app plays MP3 and AAC only.** OGG streams do not play on
+  Windows; they play on Android.
+- **No stations load?** Check your internet connection. The directory
+  (radio-browser.info) is run by volunteers and can be slow for a moment.
+- **Windows shows a warning?** It is normal for a new, unsigned app. Click
+  **More info**, then **Run anyway**.
 
 ## Build from source
 
@@ -116,6 +168,12 @@ launcher, `desktop/launcher/OndesLauncher.cs`, with the app packed inside).
 
 Ondes is free. If you like it, you can buy me a Ko-fi:
 [ko-fi.com/Y1S32DARR7](https://ko-fi.com/Y1S32DARR7). Thank you!
+
+## License
+
+Ondes is free software, released under the
+[GNU General Public License v3.0](LICENSE) (GPL-3.0). You can use, modify and
+share it, and any modified version must stay under the same license.
 
 ## Credits
 
