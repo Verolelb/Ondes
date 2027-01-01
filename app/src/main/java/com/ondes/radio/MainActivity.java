@@ -46,6 +46,7 @@ public class MainActivity extends Activity implements StationAdapter.Listener {
     private static final String P_TAGS = "cache_tags";
     private static final String P_COUNTRIES = "cache_countries";
     private static final String P_LANGS = "cache_langs";
+    private static final String KOFI_URL = "https://ko-fi.com/Y1S32DARR7";
 
     private EditText search;
     private ImageButton clear;
@@ -57,6 +58,7 @@ public class MainActivity extends Activity implements StationAdapter.Listener {
     private EqView pEq;
     private TextView pTitle, pSub;
     private ImageButton pToggle, pClose;
+    private TextView kofi;
 
     private StationAdapter adapter;
     private final SearchEngine.Query query = new SearchEngine.Query();
@@ -97,6 +99,7 @@ public class MainActivity extends Activity implements StationAdapter.Listener {
         chipBitrate = findViewById(R.id.chip_bitrate);
         chipSort = findViewById(R.id.chip_sort);
         chipFav = findViewById(R.id.chip_fav);
+        kofi = findViewById(R.id.kofi);
         reset = findViewById(R.id.reset);
         count = findViewById(R.id.count);
         emptyTitle = findViewById(R.id.empty_title);
@@ -217,6 +220,15 @@ public class MainActivity extends Activity implements StationAdapter.Listener {
         });
         reset.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { resetAll(); }
+        });
+        kofi.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL)));
+                } catch (Exception e) {
+                    toast("Impossible d'ouvrir le navigateur");
+                }
+            }
         });
         pToggle.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { PlayerService.toggle(MainActivity.this); }

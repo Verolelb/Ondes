@@ -1,0 +1,47 @@
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+def jfx = '17.0.13'
+
+dependencies {
+    implementation "org.openjfx:javafx-base:$jfx:win"
+    implementation "org.openjfx:javafx-graphics:$jfx:win"
+    implementation "org.openjfx:javafx-controls:$jfx:win"
+    implementation "org.openjfx:javafx-media:$jfx:win"
+    implementation 'org.json:json:20240303'
+}
+
+// Le coeur (annuaire, recherche souple, station) est partage avec l'appli Android.
+sourceSets.main.java {
+    srcDirs = ['src/main/java', '../app/src/main/java']
+    include 'com/ondes/desktop/**'
+    include 'com/ondes/radio/Station.java'
+    include 'com/ondes/radio/RadioApi.java'
+    include 'com/ondes/radio/SearchEngine.java'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+// Un seul jar avec JavaFX et org.json : utilise par jpackage (build-desktop.sh).
+tasks.register('fatJar', Jar) {
+    archiveBaseName = 'ondes-desktop'
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes 'Main-Class': 'com.ondes.desktop.Launcher'
+    }
+    from sourceSets.main.output
+    from {
+        configurations.runtimeClasspath.findAll { it.name.endsWith('.jar') }.collect { zipTree(it) }
+    }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    exclude 'module-info.class', 'META-INF/versions/**/module-info.class'
+}
