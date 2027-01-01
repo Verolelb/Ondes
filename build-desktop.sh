@@ -25,6 +25,20 @@ rm -rf desktop/dist
 mkdir -p desktop/dist/input
 cp desktop/build/libs/ondes-desktop.jar desktop/dist/input/
 
+# ffmpeg lit tous les formats de radio (MP3, AAC, AAC+, OGG, FLAC, HLS).
+FFMPEG_DIR="$PWD/.toolchain/ffmpeg"
+FFMPEG="$FFMPEG_DIR/ffmpeg.exe"
+if [ ! -f "$FFMPEG" ]; then
+  echo "Téléchargement de ffmpeg (moteur audio)…"
+  mkdir -p "$FFMPEG_DIR"
+  curl -fsSL -o "$FFMPEG_DIR/ffmpeg.zip" https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+  unzip -o -q "$FFMPEG_DIR/ffmpeg.zip" -d "$FFMPEG_DIR"
+  FFEXE="$(find "$FFMPEG_DIR" -name ffmpeg.exe | head -1)"
+  cp "$FFEXE" "$FFMPEG"
+  rm -rf "$FFMPEG_DIR/ffmpeg.zip" "$FFMPEG_DIR"/ffmpeg-*-essentials_build
+fi
+cp "$FFMPEG" desktop/dist/input/ffmpeg.exe
+
 echo "== Dossier portable (app-image)"
 "$JPACKAGE" --type app-image "${COMMON[@]}" \
   --input desktop/dist/input --main-jar ondes-desktop.jar --main-class com.ondes.desktop.Launcher \

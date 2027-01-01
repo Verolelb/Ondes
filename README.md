@@ -45,7 +45,7 @@ Pick the file for your device:
 2. On the first launch, the file unpacks itself into `%LOCALAPPDATA%\Ondes`
    and starts Ondes. The next launches start at once.
 
-The Windows app plays MP3 and AAC streams.
+The Windows app plays MP3, AAC, AAC+, OGG, FLAC and HLS streams.
 
 ## Your first steps in Ondes
 
@@ -96,8 +96,7 @@ The Windows app plays MP3 and AAC streams.
   source.
 - **Some stations may not play.** Web radios come and go, and some streams are
   offline or blocked in your country. Try another station.
-- **The Windows app plays MP3 and AAC only.** OGG streams do not play on
-  Windows; they play on Android.
+
 - **No stations load?** Check your internet connection. The directory
   (radio-browser.info) is run by volunteers and can be slow for a moment.
 - **Windows shows a warning?** It is normal for a new, unsigned app. Click
@@ -137,6 +136,8 @@ The `build-desktop.sh` script runs these steps and also builds the release
 files: `Ondes-Setup-1.0.exe` (installer, needs WiX Toolset 3, downloaded
 automatically) and `Ondes-Portable-1.0.exe` (single file: a small .NET
 launcher, `desktop/launcher/OndesLauncher.cs`, with the app packed inside).
+It also downloads FFmpeg `ffmpeg.exe` into `.toolchain/ffmpeg` and includes it
+in the Windows app, next to the jar, in the `app` folder.
 
 ## How it works
 
@@ -144,8 +145,9 @@ launcher, `desktop/launcher/OndesLauncher.cs`, with the app packed inside).
   a free and open community database of web radios. No API key is needed.
 - **Android playback**: [AndroidX Media3 ExoPlayer](https://developer.android.com/media/media3/exoplayer)
   (MP3, AAC, AAC+, OGG and HLS streams).
-- **Windows playback**: [JavaFX Media](https://openjfx.io/) (MP3 and AAC
-  streams), with the same parallel stream test and 20-second limit.
+- **Windows playback**: [FFmpeg](https://ffmpeg.org/) (bundled with the app)
+  decodes MP3, AAC, AAC+, OGG, FLAC and HLS streams, with the same parallel
+  stream test and 20-second limit. The sound goes out through Java Sound.
 - **Code**:
   - `app/src/main/java/com/ondes/radio/` — Android app.
     - `RadioApi.java` — talks to the radio-browser mirrors.
@@ -157,8 +159,8 @@ launcher, `desktop/launcher/OndesLauncher.cs`, with the app packed inside).
   - `desktop/src/main/java/com/ondes/desktop/` — Windows app (JavaFX).
     - `DesktopApp.java` — interface, filters, favorites, mini-player and
       Ko-fi button.
-    - `DesktopPlayer.java` — playback, parallel stream probe and 20-second
-      connection limit.
+    - `DesktopPlayer.java` — playback with FFmpeg, parallel stream probe and
+      20-second connection limit.
     - `Picker.java` — filter selection window.
   - `desktop/launcher/OndesLauncher.cs` — launcher for the portable Windows exe.
   - `Station.java`, `RadioApi.java` and `SearchEngine.java` are shared by both

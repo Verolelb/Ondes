@@ -12,7 +12,6 @@ dependencies {
     implementation "org.openjfx:javafx-base:$jfx:win"
     implementation "org.openjfx:javafx-graphics:$jfx:win"
     implementation "org.openjfx:javafx-controls:$jfx:win"
-    implementation "org.openjfx:javafx-media:$jfx:win"
     implementation 'org.json:json:20240303'
 }
 

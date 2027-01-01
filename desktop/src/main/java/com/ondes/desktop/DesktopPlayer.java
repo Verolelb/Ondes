@@ -4,11 +4,15 @@ import com.ondes.radio.RadioApi;
 import com.ondes.radio.Station;
 
 import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.concurrent.Task;
-import javafx.scene.media.Media;
-import javafx.scene.media.MediaPlayer;
 import javafx.util.Duration;
 
+import javax.sound.sampled.AudioFormat;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.SourceDataLine;
+
+import java.io.File;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -23,7 +27,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Lecture d'un flux radio avec JavaFX Media.
+ * Lecture d'un flux radio sur Windows.
+ * Le decodage audio est fait par ffmpeg (MP3, AAC, AAC+, OGG, FLAC, HLS...), livre avec l'application.
  * Meme principe que l'appli Android : essai en parallele des liens de la radio
  * et plafond de 20 secondes pour avoir du son.
  * Les methodes publiques s'appellent depuis le thread JavaFX.
@@ -40,12 +45,17 @@ public class DesktopPlayer {
     private static final int PROBE_READ_MS = 6000;
     private static final long RACE_TIMEOUT_MS = 9000L;
 
+    /** Sortie PCM de ffmpeg : 44,1 kHz, 16 bits signes, stereo. */
+    private static final AudioFormat PCM = new AudioFormat(44100f, 16, 2, true, false);
+
     public interface Listener {
         void onPlayerState();
     }
 
     private final Listener listener;
-    private MediaPlayer player;
+    private final String ffmpegPath;
+    private Process proc;
+    private SourceDataLine line;
     private Station current;
     private String state = IDLE;
     private String error = "";
@@ -57,6 +67,7 @@ public class DesktopPlayer {
 
     public DesktopPlayer(Listener listener) {
         this.listener = listener;
+        this.ffmpegPath = findFfmpeg();
     }
 
     public String getState() { return state; }
@@ -69,7 +80,7 @@ public class DesktopPlayer {
         current = s;
         error = "";
         startedAt = System.currentTimeMillis();
-        releasePlayer();
+        closeEngine();
         setState(CONNECTING);
         armWatchdog(my);
 
@@ -100,7 +111,7 @@ public class DesktopPlayer {
     public void stop() {
         session++;
         cancelWatchdog();
-        releasePlayer();
+        closeEngine();
         current = null;
         error = "";
         setState(IDLE);
@@ -108,31 +119,92 @@ public class DesktopPlayer {
 
     private void prepareCandidate(int index) {
         candidateIndex = index;
-        String url = candidates.get(index);
-        releasePlayer();
-        armWatchdog(session);
+        final String url = candidates.get(index);
+        final int my = session;
+        closeEngine();
+        armWatchdog(my);
+        if (ffmpegPath == null) {
+            fail("Moteur audio introuvable");
+            return;
+        }
         try {
-            Media media = new Media(url);
-            MediaPlayer p = new MediaPlayer(media);
-            player = p;
-            p.setOnPlaying(() -> {
-                if (p != player) return;
-                cancelWatchdog();
-                error = "";
-                setState(PLAYING);
-            });
-            p.setOnError(() -> {
-                if (p != player) return;
-                nextOrFail();
-            });
-            p.setOnEndOfMedia(() -> {
-                if (p != player || current == null) return;
-                play(current);
-            });
-            p.play();
+            ProcessBuilder pb = new ProcessBuilder(
+                    ffmpegPath,
+                    "-hide_banner", "-loglevel", "error", "-nostdin",
+                    "-user_agent", RadioApi.UA,
+                    "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "2",
+                    "-i", url,
+                    "-vn", "-f", "s16le", "-ac", "2", "-ar", "44100",
+                    "pipe:1");
+            pb.redirectErrorStream(false);
+            final Process p = pb.start();
+            proc = p;
+            // Vide le flux d'erreur pour que ffmpeg ne reste jamais bloque.
+            Thread err = new Thread(() -> {
+                try (InputStream es = p.getErrorStream()) {
+                    byte[] b = new byte[1024];
+                    while (es.read(b) >= 0) { /* ignore */ }
+                } catch (Exception ignored) {
+                }
+            }, "ondes-ffmpeg-err");
+            err.setDaemon(true);
+            err.start();
+            Thread t = new Thread(() -> pump(my, p), "ondes-ffmpeg");
+            t.setDaemon(true);
+            t.start();
         } catch (Exception e) {
             nextOrFail();
         }
+    }
+
+    /** Lit le son PCM donne par ffmpeg et l'envoie a la sortie audio de Windows. */
+    private void pump(final int my, final Process p) {
+        boolean started = false;
+        SourceDataLine l = null;
+        try {
+            l = AudioSystem.getSourceDataLine(PCM);
+            l.open(PCM);
+            l.start();
+            synchronized (this) {
+                if (p == proc) line = l;
+            }
+            try (InputStream in = p.getInputStream()) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    if (p != proc) break;
+                    if (!started) {
+                        started = true;
+                        Platform.runLater(() -> {
+                            if (p == proc && my == session && !PLAYING.equals(state)) {
+                                cancelWatchdog();
+                                error = "";
+                                setState(PLAYING);
+                            }
+                        });
+                    }
+                    l.write(buf, 0, n);
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (l != null) {
+                try { l.stop(); } catch (Exception ignored) {}
+                try { l.close(); } catch (Exception ignored) {}
+            }
+            Platform.runLater(() -> onEngineEnded(my, p));
+        }
+    }
+
+    private void onEngineEnded(int my, Process p) {
+        if (p != proc || my != session) return;
+        proc = null;
+        synchronized (this) {
+            line = null;
+        }
+        if (ERROR.equals(state) || IDLE.equals(state)) return;
+        // Le flux s'est arrete tout seul : on essaie le lien suivant.
+        nextOrFail();
     }
 
     private void nextOrFail() {
@@ -142,7 +214,7 @@ public class DesktopPlayer {
 
     private void fail(String msg) {
         cancelWatchdog();
-        releasePlayer();
+        closeEngine();
         error = msg;
         setState(ERROR);
     }
@@ -169,18 +241,66 @@ public class DesktopPlayer {
         }
     }
 
-    private void releasePlayer() {
-        MediaPlayer p = player;
-        player = null;
+    /** Arrete ffmpeg et libere la sortie audio. */
+    private void closeEngine() {
+        Process p = proc;
+        proc = null;
+        SourceDataLine l;
+        synchronized (this) {
+            l = line;
+            line = null;
+        }
+        if (l != null) {
+            try { l.stop(); } catch (Exception ignored) {}
+            try { l.flush(); } catch (Exception ignored) {}
+            try { l.close(); } catch (Exception ignored) {}
+        }
         if (p != null) {
-            try { p.stop(); } catch (Exception ignored) {}
-            try { p.dispose(); } catch (Exception ignored) {}
+            try { p.destroy(); } catch (Exception ignored) {}
+            try {
+                if (!p.waitFor(300, TimeUnit.MILLISECONDS)) p.destroyForcibly();
+            } catch (InterruptedException ignored) {
+                p.destroyForcibly();
+            }
         }
     }
 
     private void setState(String s) {
         state = s;
         if (listener != null) listener.onPlayerState();
+    }
+
+    /** Cherche ffmpeg.exe : option -Dondes.ffmpeg, dossier de l'appli, dossier du jar, puis PATH. */
+    private static String findFfmpeg() {
+        try {
+            String prop = System.getProperty("ondes.ffmpeg");
+            if (prop != null && new File(prop).isFile()) return prop;
+        } catch (Exception ignored) {
+        }
+        try {
+            String appPath = System.getProperty("jpackage.app-path");
+            if (appPath != null && !appPath.isEmpty()) {
+                File dir = new File(appPath).getParentFile();
+                File f = new File(new File(dir, "app"), "ffmpeg.exe");
+                if (f.isFile()) return f.getAbsolutePath();
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            File jar = new File(DesktopPlayer.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            File dir = jar.isDirectory() ? jar : jar.getParentFile();
+            File f = new File(dir, "ffmpeg.exe");
+            if (f.isFile()) return f.getAbsolutePath();
+        } catch (Exception ignored) {
+        }
+        String path = System.getenv("PATH");
+        if (path != null) {
+            for (String d : path.split(File.pathSeparator)) {
+                File f = new File(d, "ffmpeg.exe");
+                if (f.isFile()) return f.getAbsolutePath();
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------ essai des liens
