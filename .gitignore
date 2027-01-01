@@ -5,3 +5,6 @@ desktop/build/
 desktop/dist/
 .toolchain/
 local.properties
+Ondes-Setup-*.exe
+Ondes-Portable-*.exe
+Ondes-Windows.zip

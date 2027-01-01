@@ -12,7 +12,9 @@ It runs on Android phones and on Windows PCs.
 
 <img src="docs/screenshots/1-home.png" width="230" alt="Android home screen"> <img src="docs/screenshots/2-search.png" width="230" alt="Search for dub on Android"> <img src="docs/screenshots/3-playing.png" width="230" alt="Playing King Dub Radio on Android">
 
-Download `Ondes.apk` from this repository and open it on your Android phone
+Download `Ondes-1.0.apk` from the
+[Releases page](https://github.com/Verolelb/Ondes/releases/latest) (also
+available as `Ondes.apk` in this repository) and open it on your Android phone
 (Android 7.0 or newer). You may need to allow installation from unknown
 sources.
 
@@ -20,9 +22,17 @@ sources.
 
 <img src="docs/screenshots/1-windows-home.png" width="300" alt="Windows home screen"> <img src="docs/screenshots/2-windows-search.png" width="300" alt="Search for dub on Windows"> <img src="docs/screenshots/3-windows-playing.png" width="300" alt="Playing King Dub Radio on Windows">
 
-Download `Ondes-Windows.zip` from this repository, unzip it and run `Ondes.exe`
-inside the unzipped `Ondes` folder (Windows 10 or 11, 64-bit). No installation
-is needed. The Windows app plays MP3 and AAC streams.
+Two downloads are on the
+[Releases page](https://github.com/Verolelb/Ondes/releases/latest) (Windows 10
+or 11, 64-bit):
+
+- `Ondes-Setup-1.0.exe`: the installer. It installs Ondes with a Start menu
+  shortcut and a desktop shortcut.
+- `Ondes-Portable-1.0.exe`: the portable version, a single file with no
+  installation. On the first launch it unpacks itself into
+  `%LOCALAPPDATA%\Ondes` and starts Ondes. Next launches start at once.
+
+The Windows app plays MP3 and AAC streams.
 
 ## Features
 
@@ -71,8 +81,10 @@ jpackage --type app-image --name Ondes --app-version 1.0 \
   --dest desktop/dist --add-modules java.base,java.desktop,java.logging,java.xml,java.prefs,jdk.unsupported,jdk.crypto.ec
 ```
 
-The `build-desktop.sh` script runs these steps and packs the result into
-`Ondes-Windows.zip`.
+The `build-desktop.sh` script runs these steps and also builds the release
+files: `Ondes-Setup-1.0.exe` (installer, needs WiX Toolset 3, downloaded
+automatically) and `Ondes-Portable-1.0.exe` (single file: a small .NET
+launcher, `desktop/launcher/OndesLauncher.cs`, with the app packed inside).
 
 ## How it works
 
@@ -96,6 +108,7 @@ The `build-desktop.sh` script runs these steps and packs the result into
     - `DesktopPlayer.java` — playback, parallel stream probe and 20-second
       connection limit.
     - `Picker.java` — filter selection window.
+  - `desktop/launcher/OndesLauncher.cs` — launcher for the portable Windows exe.
   - `Station.java`, `RadioApi.java` and `SearchEngine.java` are shared by both
     apps (the Windows build compiles them straight from the Android folder).
 
